@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#0A0A0A"/>
+<title>Sightly View Bar – POS</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:#0A0A0A;--surface:#141414;--card:#1A1A1A;--border:#2A2A2A;
+  --gold:#D4A017;--gold2:#F0C040;--green:#2ECC71;--red:#E74C3C;
+  --blue:#3498DB;--text:#F0EAD6;--muted:#666;--radius:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;display:flex;flex-direction:column;height:100dvh;}
+.header{background:linear-gradient(135deg,#1A1200 0%,#0A0A0A 100%);border-bottom:1px solid #2A1F00;padding:12px 16px 10px;flex-shrink:0;position:relative;overflow:hidden;}
+.header::after{content:'';position:absolute;top:-30px;right:-30px;width:120px;height:120px;background:radial-gradient(circle,rgba(212,160,23,.2) 0%,transparent 70%);}
+.bar-name{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:800;letter-spacing:1.5px;color:var(--gold2);text-transform:uppercase;line-height:1;}
+.bar-sub{font-size:11px;color:var(--muted);letter-spacing:.5px;margin-top:2px;}
+.header-right{position:absolute;right:16px;top:50%;transform:translateY(-50%);}
+.live-badge{background:rgba(46,204,113,.15);border:1px solid rgba(46,204,113,.3);color:var(--green);font-size:10px;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:1px;padding:3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:4px;}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.waiter-strip{background:var(--surface);border-bottom:1px solid var(--border);padding:8px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0;overflow-x:auto;}
+.waiter-strip::-webkit-scrollbar{display:none;}
+.waiter-label{font-size:11px;color:var(--muted);white-space:nowrap;margin-right:4px;}
+.waiter-btn{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Barlow',sans-serif;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .15s;}
+.waiter-btn.active{background:var(--gold);border-color:var(--gold);color:#000;font-weight:700;}
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;}
+.tab{flex:1;padding:11px 4px;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;position:relative;}
+.tab.active{color:var(--gold2);border-bottom-color:var(--gold);}
+.tab-icon{font-size:16px;display:block;margin-bottom:1px;}
+.screen{display:none;flex:1;overflow-y:auto;overscroll-behavior:contain;}
+.screen.active{display:flex;flex-direction:column;}
+.screen::-webkit-scrollbar{display:none;}
+/* SELL */
+.search-bar{padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;}
+.search-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 14px 9px 36px;color:var(--text);font-size:14px;font-family:'Barlow',sans-serif;outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:10px center;}
+.search-input::placeholder{color:var(--muted);}
+.cat-filter{display:flex;gap:6px;padding:10px 12px 8px;overflow-x:auto;flex-shrink:0;}
+.cat-filter::-webkit-scrollbar{display:none;}
+.cat-btn{padding:5px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Barlow',sans-serif;font-size:12px;cursor:pointer;white-space:nowrap;transition:all .15s;}
+.cat-btn.active{background:var(--gold);border-color:var(--gold);color:#000;font-weight:600;}
+.items-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px 20px;}
+.item-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 12px;cursor:pointer;position:relative;overflow:hidden;transition:transform .12s,border-color .12s;}
+.item-card:active{transform:scale(.96);border-color:var(--gold);}
+.item-card.out-of-stock{opacity:.4;pointer-events:none;}
+.item-emoji{font-size:28px;display:block;margin-bottom:6px;}
+.item-name{font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;letter-spacing:.3px;color:var(--text);line-height:1.2;margin-bottom:4px;}
+.item-price{font-size:13px;color:var(--gold);font-weight:600;}
+.item-stock{position:absolute;top:8px;right:8px;font-size:10px;color:var(--muted);}
+.item-stock.low{color:var(--red);}
+.item-ripple{position:absolute;inset:0;background:var(--gold);opacity:0;border-radius:var(--radius);transition:opacity .3s;}
+.item-card:active .item-ripple{opacity:.08;}
+/* OVERLAYS */
+.overlay,.stock-overlay{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.85);display:none;align-items:flex-end;backdrop-filter:blur(4px);}
+.overlay.show,.stock-overlay.show{display:flex;}
+.sale-sheet,.stock-sheet{background:var(--surface);border-radius:22px 22px 0 0;border-top:1px solid var(--border);width:100%;padding:20px 20px 36px;animation:slideUp .25s ease;}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px;}
+.sale-item-name{font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;letter-spacing:1px;color:var(--text);margin-bottom:4px;}
+.sale-item-price{font-size:15px;color:var(--gold);margin-bottom:20px;}
+.qty-row{display:flex;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;}
+.qty-btn{width:56px;height:56px;background:transparent;border:none;color:var(--text);font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;}
+.qty-btn:active{background:rgba(212,160,23,.15);}
+.qty-num{flex:1;text-align:center;font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:700;color:var(--gold2);}
+.sale-totals{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:18px;}
+.sale-row{display:flex;justify-content:space-between;padding:5px 0;font-size:14px;}
+.sale-row:not(:last-child){border-bottom:1px solid var(--border);}
+.sale-row .lbl{color:var(--muted);}
+.sale-row .val{font-weight:600;color:var(--text);}
+.sale-row .val.profit{color:var(--green);}
+.confirm-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 100%);border:none;border-radius:12px;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;letter-spacing:1px;color:#000;cursor:pointer;transition:transform .1s,opacity .1s;}
+.confirm-btn:active{transform:scale(.98);opacity:.9;}
+.cancel-link{display:block;text-align:center;margin-top:14px;color:var(--muted);font-size:13px;cursor:pointer;padding:4px;}
+/* STOCK OVERLAY */
+.stock-sheet-title{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:800;color:var(--gold2);margin-bottom:4px;}
+.stock-sheet-sub{font-size:13px;color:var(--muted);margin-bottom:18px;}
+.stock-mode-row{display:flex;gap:8px;margin-bottom:14px;}
+.stock-mode-btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .15s;}
+.stock-mode-btn.active{background:var(--gold);border-color:var(--gold);color:#000;}
+.stock-input-row{display:flex;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px;}
+.stock-input-label{padding:0 16px;font-size:13px;color:var(--muted);white-space:nowrap;}
+.stock-input-field{flex:1;background:transparent;border:none;color:var(--gold2);font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:700;padding:14px 10px;outline:none;text-align:center;}
+.stock-save-btn{width:100%;padding:15px;border-radius:12px;background:linear-gradient(135deg,var(--green),#27AE60);border:none;font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;letter-spacing:1px;color:#000;cursor:pointer;}
+.stock-save-btn:active{opacity:.85;}
+/* TOAST */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--green);color:#000;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:700;letter-spacing:.5px;padding:12px 24px;border-radius:30px;z-index:200;transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+.toast.error{background:var(--red);color:#fff;}
+/* DASHBOARD */
+.dash-content{padding:14px 12px 24px;}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi-card.sales::before{background:var(--gold);}
+.kpi-card.cost::before{background:var(--red);}
+.kpi-card.profit::before{background:var(--green);}
+.kpi-card.txns::before{background:var(--blue);}
+.kpi-label{font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:.3px;}
+.kpi-val{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:700;line-height:1;}
+.kpi-val.gold{color:var(--gold2);}.kpi-val.red{color:var(--red);}.kpi-val.green{color:var(--green);}.kpi-val.blue{color:var(--blue);}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:4px;}
+.info-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;}
+.info-card-title{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:14px;}
+.info-row:last-child{border-bottom:none;}
+.info-row .name{color:var(--text);}
+.info-row .amt{color:var(--gold);font-weight:600;font-family:'Barlow Condensed',sans-serif;font-size:15px;}
+/* STOCK SCREEN */
+.stock-content{padding:10px 12px 24px;}
+.stock-header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.stock-reset-btn{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;font-family:'Barlow',sans-serif;}
+.stock-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .15s;}
+.stock-item:active{border-color:var(--green);}
+.stock-emoji{font-size:22px;flex-shrink:0;}
+.stock-info{flex:1;}
+.stock-name{font-size:14px;font-weight:600;color:var(--text);}
+.stock-detail{font-size:12px;color:var(--muted);margin-top:2px;}
+.stock-bar{width:100%;height:4px;background:var(--border);border-radius:2px;margin-top:6px;overflow:hidden;}
+.stock-bar-fill{height:100%;border-radius:2px;transition:width .4s;}
+.stock-remaining{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;min-width:36px;text-align:right;}
+.stock-remaining.ok{color:var(--green);}.stock-remaining.low{color:#F39C12;}.stock-remaining.out{color:var(--red);}
+.stock-edit-hint{font-size:10px;color:var(--muted);text-align:right;margin-top:2px;}
+/* LOG */
+.log-content{padding:10px 12px 24px;}
+.log-item{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;}
+.log-emoji{font-size:20px;flex-shrink:0;}
+.log-info{flex:1;}
+.log-name{font-size:14px;font-weight:600;color:var(--text);}
+.log-meta{font-size:11px;color:var(--muted);margin-top:2px;}
+.log-amt{text-align:right;}
+.log-total{font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;color:var(--gold);}
+.log-profit{font-size:11px;color:var(--green);margin-top:1px;}
+.log-empty{text-align:center;padding:60px 20px;color:var(--muted);font-size:14px;}
+.log-empty .big{font-size:48px;display:block;margin-bottom:8px;}
+/* SETUP */
+.setup-content{padding:16px 12px 40px;}
+.setup-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+.setup-title{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;letter-spacing:.5px;color:var(--gold2);margin-bottom:4px;}
+.setup-desc{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.5;}
+.setup-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 12px;color:var(--text);font-size:13px;font-family:'Barlow',sans-serif;outline:none;margin-bottom:8px;}
+.setup-input:focus{border-color:var(--gold);}
+.setup-btn{width:100%;padding:13px;border-radius:10px;background:var(--gold);border:none;font-family:'Barlow Condensed',sans-serif;font-size:17px;font-weight:700;letter-spacing:.5px;color:#000;cursor:pointer;margin-bottom:6px;}
+.setup-btn.sec{background:var(--border);color:var(--text);}
+.setup-btn:active{opacity:.85;}
+.step-block{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.step-block:last-child{border-bottom:none;}
+.step-num{width:24px;height:24px;border-radius:50%;background:var(--gold);color:#000;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;}
+.step-text{font-size:13px;color:var(--muted);line-height:1.6;}
+.step-text strong{color:var(--text);}
+.step-text code{background:var(--surface);border:1px solid var(--border);color:var(--gold);font-size:11px;padding:2px 6px;border-radius:4px;font-family:monospace;word-break:break-all;display:inline-block;}
+.connected-badge{background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.25);color:var(--green);border-radius:8px;padding:10px 14px;font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+/* SYNC BAR */
+.sync-bar{background:var(--surface);border-top:1px solid var(--border);padding:6px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;font-size:11px;}
+.sync-status{display:flex;align-items:center;gap:5px;color:var(--muted);}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);}
+.sync-dot.synced{background:var(--green);}.sync-dot.syncing{background:var(--gold);animation:pulse 1s infinite;}.sync-dot.error{background:var(--red);}
+.pending-count{color:var(--gold);font-weight:600;}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- SALE OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="sale-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sale-item-name" id="sheet-name"></div>
+    <div class="sale-item-price" id="sheet-price"></div>
+    <div class="qty-row">
+      <button class="qty-btn" onclick="changeQty(-1)">−</button>
+      <div class="qty-num" id="qty-display">1</div>
+      <button class="qty-btn" onclick="changeQty(1)">+</button>
+    </div>
+    <div class="sale-totals">
+      <div class="sale-row"><span class="lbl">Unit Price</span><span class="val" id="s-price"></span></div>
+      <div class="sale-row"><span class="lbl">Total Sales</span><span class="val" id="s-total"></span></div>
+      <div class="sale-row"><span class="lbl">Profit</span><span class="val profit" id="s-profit"></span></div>
+    </div>
+    <button class="confirm-btn" onclick="confirmSale()">✓ RECORD SALE</button>
+    <span class="cancel-link" onclick="closeOverlay()">Cancel</span>
+  </div>
+</div>
+
+<!-- STOCK EDIT OVERLAY -->
+<div class="stock-overlay" id="stock-overlay">
+  <div class="stock-sheet">
+    <div class="sheet-handle"></div>
+    <div class="stock-sheet-title" id="stock-edit-name"></div>
+    <div class="stock-sheet-sub">Current stock: <strong id="stock-current-val" style="color:var(--gold2)"></strong> units</div>
+    <div class="stock-mode-row">
+      <button class="stock-mode-btn active" id="mode-add" onclick="setStockMode('add')">➕ Add Stock</button>
+      <button class="stock-mode-btn" id="mode-set" onclick="setStockMode('set')">🔄 Set Total</button>
+    </div>
+    <div class="stock-input-row">
+      <span class="stock-input-label" id="stock-input-label">Add</span>
+      <input class="stock-input-field" id="stock-qty-input" type="number" min="0" value="1"/>
+    </div>
+    <button class="stock-save-btn" onclick="saveStock()">✓ UPDATE STOCK</button>
+    <span class="cancel-link" onclick="closeStockOverlay()">Cancel</span>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="bar-name">Sightly View Bar</div>
+  <div class="bar-sub">Point of Sale System</div>
+  <div class="header-right"><div class="live-badge"><div class="live-dot"></div>LIVE</div></div>
+</div>
+
+<!-- WAITER STRIP -->
+<div class="waiter-strip">
+  <span class="waiter-label">WAITER:</span>
+  <button class="waiter-btn active" onclick="setWaiter(this,'Liz')">Liz</button>
+  <button class="waiter-btn" onclick="setWaiter(this,'Bob')">Bob</button>
+  <button class="waiter-btn" onclick="setWaiter(this,'Sam')">Sam</button>
+  <button class="waiter-btn" onclick="setWaiter(this,'Mike')">Mike</button>
+  <button class="waiter-btn" onclick="setWaiter(this,'Ann')">Ann</button>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('sell')"><span class="tab-icon">🛒</span>SELL</div>
+  <div class="tab" onclick="showTab('dashboard')"><span class="tab-icon">📊</span>DASH</div>
+  <div class="tab" onclick="showTab('stock')"><span class="tab-icon">📦</span>STOCK</div>
+  <div class="tab" onclick="showTab('log')"><span class="tab-icon">🧾</span>LOG</div>
+  <div class="tab" onclick="showTab('setup')"><span class="tab-icon">⚙️</span>SETUP</div>
+</div>
+
+<!-- SELL -->
+<div class="screen active" id="screen-sell">
+  <div class="search-bar"><input class="search-input" type="search" placeholder="Search items…" oninput="filterItems(this.value)" id="search-input"/></div>
+  <div class="cat-filter" id="cat-filter"></div>
+  <div class="items-grid" id="items-grid"></div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen" id="screen-dashboard">
+  <div class="dash-content">
+    <div class="kpi-grid">
+      <div class="kpi-card sales"><div class="kpi-label">💰 TOTAL SALES</div><div class="kpi-val gold" id="d-sales">0</div><div class="kpi-sub">UGX</div></div>
+      <div class="kpi-card cost"><div class="kpi-label">📦 TOTAL COST</div><div class="kpi-val red" id="d-cost">0</div><div class="kpi-sub">UGX</div></div>
+      <div class="kpi-card profit"><div class="kpi-label">✅ PROFIT</div><div class="kpi-val green" id="d-profit">0</div><div class="kpi-sub">UGX</div></div>
+      <div class="kpi-card txns"><div class="kpi-label">🔢 TRANSACTIONS</div><div class="kpi-val blue" id="d-txns">0</div><div class="kpi-sub">total sales</div></div>
+    </div>
+    <div class="info-card"><div class="info-card-title">🏆 Top Items</div><div id="d-top-items"><div style="color:var(--muted);font-size:13px">No sales yet</div></div></div>
+    <div class="info-card"><div class="info-card-title">👤 Waiter Performance</div><div id="d-waiters"><div style="color:var(--muted);font-size:13px">No sales yet</div></div></div>
+  </div>
+</div>
+
+<!-- STOCK -->
+<div class="screen" id="screen-stock">
+  <div class="stock-content">
+    <div class="stock-header-row">
+      <div style="font-size:13px;color:var(--muted)">Tap any item to update stock</div>
+      <button class="stock-reset-btn" onclick="confirmResetStock()">Reset All</button>
+    </div>
+    <div id="stock-list"></div>
+  </div>
+</div>
+
+<!-- LOG -->
+<div class="screen" id="screen-log">
+  <div class="log-content" id="log-list"><div class="log-empty"><span class="big">🧾</span>No sales recorded yet</div></div>
+</div>
+
+<!-- SETUP -->
+<div class="screen" id="screen-setup">
+  <div class="setup-content">
+
+    <div class="setup-card">
+      <div class="setup-title">🔗 Google Sheets Connection</div>
+      <div class="setup-desc">Paste your Apps Script Web App URL to sync all sales into your Google Sheet in real time across all phones.</div>
+      <div id="connected-indicator" style="display:none" class="connected-badge">✅ Connected to Google Sheets</div>
+      <input class="setup-input" id="script-url" placeholder="https://script.google.com/macros/s/…/exec" type="url"/>
+      <button class="setup-btn" onclick="saveScriptUrl()">SAVE & TEST CONNECTION</button>
+    </div>
+
+    <div class="setup-card">
+      <div class="setup-title">📋 Apps Script Setup (fixes connection)</div>
+      <div class="setup-desc">Do this once — about 5 minutes. This is the correct script that handles both sales and stock updates.</div>
+      <div class="step-block"><div class="step-num">1</div><div class="step-text">Open Google Sheet → <strong>Extensions</strong> → <strong>Apps Script</strong></div></div>
+      <div class="step-block"><div class="step-num">2</div><div class="step-text">Delete all existing code. Tap <strong>Copy Script</strong> below and paste it in.</div></div>
+      <div class="step-block"><div class="step-num">3</div><div class="step-text">Click <strong>Save 💾</strong> → then <strong>Deploy</strong> → <strong>New Deployment</strong></div></div>
+      <div class="step-block"><div class="step-num">4</div><div class="step-text">Type = <strong>Web App</strong> · Execute as = <strong>Me</strong> · Who has access = <strong>Anyone</strong> · Click <strong>Deploy</strong></div></div>
+      <div class="step-block"><div class="step-num">5</div><div class="step-text">Click <strong>Authorize access</strong> → pick your account → <strong>Advanced</strong> → <strong>Go to (project name) (unsafe)</strong> → <strong>Allow</strong>. This is safe — it's your own script.</div></div>
+      <div class="step-block"><div class="step-num">6</div><div class="step-text">Copy the <strong>Web App URL</strong> and paste above. Done!</div></div>
+      <button class="setup-btn sec" onclick="copyScript()">📋 COPY SCRIPT CODE</button>
+    </div>
+
+    <div class="setup-card">
+      <div class="setup-title">🌐 Host on GitHub (Live on All Phones)</div>
+      <div class="setup-desc">Host this app free on GitHub Pages so all phones access the same live version via one URL.</div>
+      <div class="step-block"><div class="step-num">1</div><div class="step-text">Go to <strong>github.com</strong> → sign up free → click <strong>+ New repository</strong></div></div>
+      <div class="step-block"><div class="step-num">2</div><div class="step-text">Name: <code>sightly-pos</code> · Set to <strong>Public</strong> · Click <strong>Create repository</strong></div></div>
+      <div class="step-block"><div class="step-num">3</div><div class="step-text">Click <strong>uploading an existing file</strong> → upload this HTML file renamed to <code>index.html</code> → <strong>Commit changes</strong></div></div>
+      <div class="step-block"><div class="step-num">4</div><div class="step-text">Go to <strong>Settings</strong> → <strong>Pages</strong> → Source = <strong>main</strong> branch → <strong>Save</strong></div></div>
+      <div class="step-block"><div class="step-num">5</div><div class="step-text">Your URL: <code>https://YOUR-USERNAME.github.io/sightly-pos/</code> — share with all staff. Each phone: Chrome → ⋮ → <strong>Add to Home screen</strong></div></div>
+      <div class="step-block"><div class="step-num">!</div><div class="step-text"><strong>Note:</strong> Sales sync live to Google Sheets via the script (real-time across all phones). The dashboard and log on each phone show that device's session sales. Google Sheets is your central live record.</div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SYNC BAR -->
+<div class="sync-bar">
+  <div class="sync-status"><div class="sync-dot" id="sync-dot"></div><span id="sync-label">Not connected</span></div>
+  <span class="pending-count" id="pending-label"></span>
+</div>
+
+<script>
+const ITEMS = [
+  {name:"Nile",         price:5000,  cost:3500,  cat:"Beer",       emoji:"🍺"},
+  {name:"Bell",         price:4500,  cost:3000,  cat:"Beer",       emoji:"🍺"},
+  {name:"Tusker",       price:4500,  cost:3000,  cat:"Beer",       emoji:"🍺"},
+  {name:"Guinness",     price:4500,  cost:3000,  cat:"Beer",       emoji:"🍺"},
+  {name:"Club",         price:4500,  cost:3000,  cat:"Beer",       emoji:"🍺"},
+  {name:"Eagle",        price:3500,  cost:2500,  cat:"Beer",       emoji:"🍺"},
+  {name:"Predator",     price:2500,  cost:1500,  cat:"Beer",       emoji:"🍺"},
+  {name:"Sting",        price:2500,  cost:1500,  cat:"Energy",     emoji:"⚡"},
+  {name:"Rockboom",     price:2500,  cost:1500,  cat:"Energy",     emoji:"⚡"},
+  {name:"Redbull",      price:8000,  cost:6000,  cat:"Energy",     emoji:"⚡"},
+  {name:"Smirnoff",     price:5000,  cost:3500,  cat:"Vodka",      emoji:"🫙"},
+  {name:"Oner",         price:3000,  cost:2000,  cat:"Spirit",     emoji:"🥃"},
+  {name:"Minute Maid",  price:3000,  cost:2000,  cat:"Soft Drink", emoji:"🧃"},
+  {name:"UG Small",     price:6000,  cost:5000,  cat:"Whisky",     emoji:"🥃"},
+  {name:"Bond 7 Small", price:6000,  cost:5000,  cat:"Whisky",     emoji:"🥃"},
+  {name:"V & A Small",  price:10000, cost:8000,  cat:"Whisky",     emoji:"🥃"},
+  {name:"Glibeys Small",price:10000, cost:8000,  cat:"Gin",        emoji:"🍸"},
+  {name:"UG Bg",        price:35000, cost:25000, cat:"Whisky",     emoji:"🥃"},
+  {name:"V & A Bg",     price:35000, cost:25000, cat:"Whisky",     emoji:"🥃"},
+  {name:"Bond 7 Bg",    price:35000, cost:25000, cat:"Whisky",     emoji:"🥃"},
+  {name:"Soda",         price:2000,  cost:792,   cat:"Soft Drink", emoji:"🫧"},
+  {name:"Nirvana",      price:1000,  cost:417,   cat:"Water",      emoji:"💧"},
+  {name:"Rwenzori",     price:2000,  cost:1000,  cat:"Water",      emoji:"💧"},
+  {name:"Coffee",       price:2500,  cost:2000,  cat:"Hot Drink",  emoji:"☕"},
+  {name:"Wifi",         price:1000,  cost:0,     cat:"Internet",   emoji:"📶"},
+];
+
+let currentItem=null,currentQty=1,currentWaiter="Liz",stockMode="add",editingItem=null,activeCat="All";
+let salesLog    = JSON.parse(localStorage.getItem('svb_sales')   || '[]');
+let pendingSync = JSON.parse(localStorage.getItem('svb_pending') || '[]');
+let scriptUrl   = localStorage.getItem('svb_script_url') || '';
+let stock = JSON.parse(localStorage.getItem('svb_stock') || 'null');
+if(!stock){ stock={}; ITEMS.forEach(i=>stock[i.name]=0); }
+ITEMS.forEach(i=>{ if(stock[i.name]===undefined) stock[i.name]=0; });
+
+function fmt(n){return Number(n).toLocaleString('en-UG');}
+
+function showToast(msg,isError=false){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show'+(isError?' error':'');
+  setTimeout(()=>t.className='toast',2400);
+}
+
+function setSyncStatus(s){
+  const dot=document.getElementById('sync-dot'),lbl=document.getElementById('sync-label'),pend=document.getElementById('pending-label');
+  dot.className='sync-dot '+s;
+  lbl.textContent=s==='synced'?'Synced to Sheets ✓':s==='syncing'?'Syncing…':scriptUrl?'Sync failed — saved locally':'Not connected';
+  pend.textContent=pendingSync.length>0?pendingSync.length+' pending':'';
+}
+
+function save(){
+  localStorage.setItem('svb_sales',JSON.stringify(salesLog));
+  localStorage.setItem('svb_stock',JSON.stringify(stock));
+  localStorage.setItem('svb_pending',JSON.stringify(pendingSync));
+}
+
+function showTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['sell','dashboard','stock','log','setup'][i]===name));
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  if(name==='dashboard')renderDashboard();
+  if(name==='stock')renderStock();
+  if(name==='log')renderLog();
+  if(name==='setup')initSetup();
+}
+
+function setWaiter(btn,name){
+  document.querySelectorAll('.waiter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');currentWaiter=name;
+}
+
+function buildCatFilter(){
+  const cats=['All',...new Set(ITEMS.map(i=>i.cat))];
+  document.getElementById('cat-filter').innerHTML=cats.map(c=>`<button class="cat-btn${c==='All'?' active':''}" onclick="setCat(this,'${c}')">${c}</button>`).join('');
+}
+
+function setCat(btn,cat){
+  activeCat=cat;
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderItems();
+}
+
+function filterItems(q){renderItems(q);}
+
+function renderItems(query=''){
+  const q=query.toLowerCase();
+  const filtered=ITEMS.filter(i=>(activeCat==='All'||i.cat===activeCat)&&(!q||i.name.toLowerCase().includes(q)));
+  document.getElementById('items-grid').innerHTML=filtered.map(item=>{
+    const rem=stock[item.name]??0,oos=rem<=0,low=rem>0&&rem<=2;
+    return `<div class="item-card${oos?' out-of-stock':''}" onclick="openSale('${item.name}')">
+      <div class="item-ripple"></div>
+      <div class="item-stock${low?' low':''}">${oos?'OUT':rem+' left'}</div>
+      <span class="item-emoji">${item.emoji}</span>
+      <div class="item-name">${item.name}</div>
+      <div class="item-price">UGX ${fmt(item.price)}</div>
+    </div>`;
+  }).join('');
+}
+
+function openSale(name){
+  currentItem=ITEMS.find(i=>i.name===name);currentQty=1;
+  document.getElementById('sheet-name').textContent=currentItem.name;
+  document.getElementById('sheet-price').textContent='UGX '+fmt(currentItem.price)+' each';
+  document.getElementById('qty-display').textContent=1;
+  updateSaleSheet();
+  document.getElementById('overlay').classList.add('show');
+}
+function closeOverlay(){document.getElementById('overlay').classList.remove('show');}
+function changeQty(d){currentQty=Math.max(1,currentQty+d);document.getElementById('qty-display').textContent=currentQty;updateSaleSheet();}
+function updateSaleSheet(){
+  if(!currentItem)return;
+  const tot=currentItem.price*currentQty,tc=currentItem.cost*currentQty,pr=tot-tc;
+  document.getElementById('s-price').textContent='UGX '+fmt(currentItem.price);
+  document.getElementById('s-total').textContent='UGX '+fmt(tot);
+  document.getElementById('s-profit').textContent='UGX '+fmt(pr);
+}
+function confirmSale(){
+  if(!currentItem)return;
+  const tot=currentItem.price*currentQty,tc=currentItem.cost*currentQty,pr=tot-tc;
+  const now=new Date(),ds=now.toLocaleDateString('en-GB')+' '+now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const sale={date:ds,item:currentItem.name,qty:currentQty,price:currentItem.price,cost:currentItem.cost,total:tot,totalCost:tc,profit:pr,waiter:currentWaiter,emoji:currentItem.emoji};
+  stock[currentItem.name]=Math.max(0,(stock[currentItem.name]??0)-currentQty);
+  salesLog.unshift(sale);save();
+  closeOverlay();
+  showToast('✓ '+currentItem.name+' — UGX '+fmt(tot));
+  renderItems(document.getElementById('search-input').value);
+  syncSale(sale);
+}
+
+// STOCK MANAGEMENT
+function openStockEdit(name){
+  editingItem=name;
+  document.getElementById('stock-edit-name').textContent=name;
+  document.getElementById('stock-current-val').textContent=stock[name]??0;
+  document.getElementById('stock-qty-input').value=1;
+  setStockMode('add');
+  document.getElementById('stock-overlay').classList.add('show');
+}
+function closeStockOverlay(){document.getElementById('stock-overlay').classList.remove('show');}
+function setStockMode(mode){
+  stockMode=mode;
+  document.getElementById('mode-add').classList.toggle('active',mode==='add');
+  document.getElementById('mode-set').classList.toggle('active',mode==='set');
+  document.getElementById('stock-input-label').textContent=mode==='add'?'Add':'Set to';
+  document.getElementById('stock-qty-input').value=mode==='add'?1:(stock[editingItem]??0);
+}
+function saveStock(){
+  const val=parseInt(document.getElementById('stock-qty-input').value)||0;
+  if(val<0){showToast('Enter a valid number',true);return;}
+  if(stockMode==='add'){stock[editingItem]=(stock[editingItem]??0)+val;showToast('✓ Added '+val+' × '+editingItem);}
+  else{stock[editingItem]=val;showToast('✓ '+editingItem+' stock set to '+val);}
+  save();closeStockOverlay();renderStock();renderItems(document.getElementById('search-input').value);
+  syncStockUpdate(editingItem,stock[editingItem]);
+}
+function confirmResetStock(){
+  if(confirm('Reset ALL stock to 0?')){ITEMS.forEach(i=>stock[i.name]=0);save();renderStock();renderItems();showToast('All stock reset to 0');}
+}
+function renderStock(){
+  document.getElementById('stock-list').innerHTML=ITEMS.map(item=>{
+    const rem=stock[item.name]??0,max=Math.max(rem,10),pct=Math.max(0,Math.min(100,rem/max*100));
+    const cls=rem===0?'out':rem<=2?'low':'ok',bc=rem===0?'var(--red)':rem<=2?'#F39C12':'var(--green)';
+    return `<div class="stock-item" onclick="openStockEdit('${item.name}')">
+      <div class="stock-emoji">${item.emoji}</div>
+      <div class="stock-info">
+        <div class="stock-name">${item.name}</div>
+        <div class="stock-detail">UGX ${fmt(item.price)} · Tap to update</div>
+        <div class="stock-bar"><div class="stock-bar-fill" style="width:${pct}%;background:${bc}"></div></div>
+      </div>
+      <div><div class="stock-remaining ${cls}">${rem}</div><div class="stock-edit-hint">✏️</div></div>
+    </div>`;
+  }).join('');
+}
+
+// SYNC — fixed with mode:'no-cors'
+async function syncSale(sale){
+  if(!scriptUrl){pendingSync.push(sale);save();setSyncStatus('error');return;}
+  setSyncStatus('syncing');
+  try{
+    await fetch(scriptUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'sale',...sale})});
+    setSyncStatus('synced');
+    if(pendingSync.length>0)retrySyncPending();
+  }catch(e){pendingSync.push(sale);save();setSyncStatus('error');}
+}
+async function syncStockUpdate(item,qty){
+  if(!scriptUrl)return;
+  try{await fetch(scriptUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'stock',item,stock:qty})});}catch(e){}
+}
+async function retrySyncPending(){
+  if(!scriptUrl||pendingSync.length===0)return;
+  const batch=[...pendingSync];pendingSync=[];save();
+  for(const s of batch){
+    try{await fetch(scriptUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'sale',...s})});}
+    catch(e){pendingSync.push(s);}
+  }
+  save();setSyncStatus(pendingSync.length>0?'error':'synced');
+}
+
+// DASHBOARD
+function renderDashboard(){
+  const ts=salesLog.reduce((s,x)=>s+x.total,0),tc=salesLog.reduce((s,x)=>s+x.totalCost,0),tp=salesLog.reduce((s,x)=>s+x.profit,0);
+  document.getElementById('d-sales').textContent=fmt(ts);
+  document.getElementById('d-cost').textContent=fmt(tc);
+  document.getElementById('d-profit').textContent=fmt(tp);
+  document.getElementById('d-txns').textContent=salesLog.length;
+  const it={};salesLog.forEach(s=>{if(!it[s.item])it[s.item]={total:0,qty:0,emoji:s.emoji};it[s.item].total+=s.total;it[s.item].qty+=s.qty;});
+  const top=Object.entries(it).sort((a,b)=>b[1].total-a[1].total).slice(0,5);
+  document.getElementById('d-top-items').innerHTML=top.length===0?'<div style="color:var(--muted);font-size:13px">No sales yet</div>'
+    :top.map(([n,d],i)=>`<div class="info-row"><span class="name">${['🥇','🥈','🥉','4.','5.'][i]} ${d.emoji} ${n} <span style="color:var(--muted);font-size:11px">(×${d.qty})</span></span><span class="amt">UGX ${fmt(d.total)}</span></div>`).join('');
+  const wt={};salesLog.forEach(s=>{if(!wt[s.waiter])wt[s.waiter]={total:0,txns:0};wt[s.waiter].total+=s.total;wt[s.waiter].txns++;});
+  const wl=Object.entries(wt).sort((a,b)=>b[1].total-a[1].total);
+  document.getElementById('d-waiters').innerHTML=wl.length===0?'<div style="color:var(--muted);font-size:13px">No sales yet</div>'
+    :wl.map(([n,d])=>`<div class="info-row"><span class="name">👤 ${n} <span style="color:var(--muted);font-size:11px">(${d.txns} sales)</span></span><span class="amt">UGX ${fmt(d.total)}</span></div>`).join('');
+}
+
+// LOG
+function renderLog(){
+  const el=document.getElementById('log-list');
+  if(salesLog.length===0){el.innerHTML='<div class="log-empty"><span class="big">🧾</span>No sales recorded yet</div>';return;}
+  el.innerHTML=salesLog.map(s=>`<div class="log-item"><div class="log-emoji">${s.emoji}</div><div class="log-info"><div class="log-name">${s.item} ×${s.qty}</div><div class="log-meta">${s.date} · ${s.waiter}</div></div><div class="log-amt"><div class="log-total">UGX ${fmt(s.total)}</div><div class="log-profit">+${fmt(s.profit)}</div></div></div>`).join('');
+}
+
+// SETUP
+function initSetup(){
+  document.getElementById('script-url').value=scriptUrl;
+  document.getElementById('connected-indicator').style.display=scriptUrl?'flex':'none';
+}
+function saveScriptUrl(){
+  const url=document.getElementById('script-url').value.trim();
+  if(!url){showToast('Paste the script URL first',true);return;}
+  scriptUrl=url;localStorage.setItem('svb_script_url',url);
+  document.getElementById('connected-indicator').style.display='flex';
+  setSyncStatus('syncing');showToast('Testing connection…');
+  fetch(url,{mode:'no-cors'})
+    .then(()=>{setSyncStatus('synced');showToast('✓ Connected to Google Sheets!');retrySyncPending();})
+    .catch(()=>{setSyncStatus('error');showToast('Check URL — did you authorize the script?',true);});
+}
+
+const SCRIPT_CODE=`function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    if (data.type === 'sale') {
+      var sheet = ss.getSheetByName('Sales');
+      sheet.appendRow([
+        data.date, data.item, data.qty,
+        data.price, data.cost,
+        data.total, data.totalCost,
+        data.profit, data.waiter
+      ]);
+    }
+
+    if (data.type === 'stock') {
+      var stk = ss.getSheetByName('Stock');
+      var vals = stk.getRange('A:A').getValues();
+      for (var i = 1; i < vals.length; i++) {
+        if (vals[i][0] === data.item) {
+          stk.getRange(i + 1, 2).setValue(data.stock);
+          break;
+        }
+      }
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'ok' }))
+      .setMimeType(ContentService.MimeType.JSON);
+
+  } catch(err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', msg: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+function copyScript(){
+  navigator.clipboard.writeText(SCRIPT_CODE)
+    .then(()=>showToast('✓ Script copied! Paste into Apps Script'))
+    .catch(()=>showToast('Long-press and copy manually',true));
+}
+
+// INIT
+buildCatFilter();renderItems();renderStock();
+setSyncStatus(scriptUrl?(pendingSync.length>0?'error':'synced'):'error');
+if(scriptUrl&&pendingSync.length>0)retrySyncPending();
+</script>
+</body>
+</html>
